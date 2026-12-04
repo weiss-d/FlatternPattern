@@ -33,9 +33,10 @@ def parse_viewbox(value: str | None) -> tuple[float, float, float, float] | None
 
 def is_transform(value: str) -> bool:
     # inkex.Transform gives the identity for most bad text, so check the syntax first.
+    # A wrong number of arguments raises ValueError or TypeError, by function.
     try:
         return TRANSFORM_RE.fullmatch(value) is not None and inkex.Transform(value) is not None
-    except ValueError:
+    except (ValueError, TypeError):
         return False
 
 
