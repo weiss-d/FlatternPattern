@@ -20,10 +20,12 @@ from test_flatten import (
     REAL_SCALE,
     REAL_TILE_LIMIT,
     RSVG_DIFFERS,
+    RSVG_SHIFT_FIXTURE,
     different_part,
     flatten,
     render_inkscape,
     render_rsvg,
+    rsvg_shift,
     stencil,
 )
 
@@ -66,12 +68,15 @@ SOURCES = [os.path.join(FLATTEN, n) for n in FIXTURES] + [
 needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="no rsvg-convert")
 
 
-def sources(differs):
-    """Return SOURCES with each file in differs marked as an expected failure."""
+def sources(differs, extra=None):
+    """Return SOURCES with each file in differs marked as an expected failure.
+    extra maps a file name to one more mark."""
     params = []
     for path in SOURCES:
         name = os.path.basename(path)
         marks = [pytest.mark.xfail(reason=differs[name], strict=True)] if name in differs else []
+        if extra and name in extra:
+            marks.append(extra[name])
         params.append(pytest.param(path, id=name, marks=marks))
     return params
 
@@ -103,7 +108,7 @@ def test_inkscape_renders_merged_like_input(path, tmp_path):
 
 @pytest.mark.inkscape
 @needs_rsvg
-@pytest.mark.parametrize("path", sources(MERGED_RSVG_DIFFERS))
+@pytest.mark.parametrize("path", sources(MERGED_RSVG_DIFFERS, {RSVG_SHIFT_FIXTURE: rsvg_shift}))
 def test_rsvg_renders_merged_like_input(path, tmp_path):
     compare_merged(path, tmp_path, render_rsvg)
 

@@ -47,6 +47,26 @@ RSVG_DIFFERS = {
 }
 
 
+def rsvg_version() -> tuple[int, ...]:
+    """Return the version of rsvg-convert, for example (2, 63), or () without it."""
+    if shutil.which("rsvg-convert") is None:
+        return ()
+    out = subprocess.run(
+        ["rsvg-convert", "--version"], capture_output=True, text=True, check=True
+    ).stdout
+    return tuple(int(n) for n in out.split()[2].split(".")[:2])
+
+
+# rsvg-convert 2.63 moves the shapes of this pattern fill by up to 1 px, by tile.
+# The flattened copies stay where Inkscape and rsvg-convert 2.58 (CI) put the shapes.
+RSVG_SHIFT_FIXTURE = "simple_shape_elaborate_stock_pattern.svg"
+rsvg_shift = pytest.mark.xfail(
+    rsvg_version() >= (2, 63),
+    reason="rsvg-convert 2.63 moves the shapes of this pattern fill by up to 1 px",
+    strict=True,
+)
+
+
 def known_differences(differs):
     """Mark each fixture in differs as an expected failure."""
     return [
@@ -250,7 +270,10 @@ def test_inkscape_renders_real_file_like_input(name, tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="rsvg-convert is not on PATH")
-@pytest.mark.parametrize("name", REAL_FIXTURES)
+@pytest.mark.parametrize(
+    "name",
+    [pytest.param(n, marks=rsvg_shift) if n == RSVG_SHIFT_FIXTURE else n for n in REAL_FIXTURES],
+)
 def test_rsvg_renders_real_file_like_input(name, tmp_path):
     path = os.path.join(REAL, name)
     compare(path, tmp_path, render_rsvg, REAL_TILE_LIMIT, scale=REAL_SCALE)

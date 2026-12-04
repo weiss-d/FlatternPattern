@@ -6,7 +6,7 @@ import shutil
 import pytest
 from conftest import load
 from PIL import ImageChops
-from test_flatten import REAL, flatten, render_inkscape, render_rsvg
+from test_flatten import REAL, flatten, render_inkscape, render_rsvg, rsvg_shift
 
 # In DOC, 1 user unit is 1 px.
 BLEED = ("--seam_bleed=true", "--bleed_px=0.01")
@@ -70,7 +70,10 @@ RENDERERS = [
     pytest.param(render_inkscape, marks=pytest.mark.inkscape, id="inkscape"),
     pytest.param(
         render_rsvg,
-        marks=pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="no rsvg-convert"),
+        marks=[
+            pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="no rsvg-convert"),
+            rsvg_shift,  # the test uses RSVG_SHIFT_FIXTURE
+        ],
         id="rsvg",
     ),
 ]
