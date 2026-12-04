@@ -26,7 +26,7 @@ from typing import NamedTuple
 
 import inkex
 
-from fp_resolve import SVG_NS, ResolvedPattern, SkipError, chain, parse_length
+from fp_resolve import SVG_NS, ResolvedPattern, SkipError, chain, is_transform, parse_length
 from fp_svg import (
     RESET_STYLE,
     below_one,
@@ -155,6 +155,8 @@ def styled_copy(original, reset: bool, viewport: tuple[float, float]):
             continue  # comments and processing instructions
         dst.attrib.pop("id", None)
         dst.attrib.pop("class", None)  # the style below already holds the class rules
+        if "transform" in dst.attrib and not is_transform(dst.attrib["transform"]):
+            del dst.attrib["transform"]  # the SVG spec ignores a transform that is not valid
         if src.tag.startswith(SVG_NS):
             style = src.specified_style()
             values = {k: style.get(k) for k in style}

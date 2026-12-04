@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <!-- Content transforms with a wrong number of arguments. The SVG spec ignores them. -->
+  <defs>
+    <pattern id="single" patternUnits="userSpaceOnUse" width="25" height="25">
+      <rect x="5" y="5" width="10" height="10" fill="#909" transform="skewX(1,2)"/>
+    </pattern>
+    <pattern id="nested" patternUnits="userSpaceOnUse" width="25" height="25">
+      <g transform="scale()">
+        <circle cx="10" cy="10" r="6" fill="#090"/>
+      </g>
+      <rect x="15" y="15" width="5" height="5" fill="#090" transform="translate(1,1)"/>
+    </pattern>
+  </defs>
+  <rect id="target1" class="target" x="10" y="10" width="180" height="85" fill="url(#single)"/>
+  <rect id="target2" class="target" x="10" y="105" width="180" height="85" fill="url(#nested)"/>
+</svg>
