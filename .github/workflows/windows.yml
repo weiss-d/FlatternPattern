@@ -1,7 +1,8 @@
 name: Windows
 
 # Runs the tests with the stable Inkscape release on Windows.
-# A separate workflow keeps a failure here out of the CI badge and the required checks.
+# A separate workflow keeps a failure here out of the CI badge.
+# The "protect main" ruleset requires the test-windows check.
 on:
   push:
     branches: [main]
