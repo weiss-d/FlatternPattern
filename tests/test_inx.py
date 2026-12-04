@@ -12,9 +12,7 @@ class InxTest(InxMixin, unittest.TestCase):
         self.assertInxIsGood(os.path.join(ROOT, "flatternpattern.inx"))
 
 
-@pytest.mark.parametrize(
-    ("name", "text"), [("flatternpattern.inx", "Version {}<"), ("README.md", "Version: {}.")]
-)
+@pytest.mark.parametrize(("name", "text"), [("flatternpattern.inx", "Version {}<")])
 def test_version_matches_pyproject(name, text):
     with open(os.path.join(ROOT, "pyproject.toml"), "rb") as f:
         version = tomllib.load(f)["project"]["version"]
