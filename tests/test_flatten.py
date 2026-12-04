@@ -59,6 +59,9 @@ def rsvg_version() -> tuple[int, ...]:
 
 # rsvg-convert 2.63 moves the shapes of this pattern fill by up to 1 px, by tile.
 # The flattened copies stay where Inkscape and rsvg-convert 2.58 (CI) put the shapes.
+# TODO: When CI gets rsvg-convert 2.63, this mark disables the rsvg checks of this file.
+# Then remove the mark. For this file, compare the rsvg render of the output with
+# the Inkscape render of the input. The two page heights can differ by 1 px.
 RSVG_SHIFT_FIXTURE = "simple_shape_elaborate_stock_pattern.svg"
 rsvg_shift = pytest.mark.xfail(
     rsvg_version() >= (2, 63),
