@@ -93,7 +93,7 @@ def test_image_with_pattern_is_ignored(svg):
 def test_root_selection_walks_document(svg):
     targets, _ = fp.collect([svg], False)
     # in_defs is inside <defs>, so it is not a target.
-    assert ids(targets) == ["plain", "fallback", "child1", "child2"]
+    assert ids(targets) == ["plain", "fallback", "blank_fill", "no_path", "child1", "child2"]
 
 
 def test_report_does_not_add_ids(capsys):
@@ -110,6 +110,23 @@ def test_report_without_change_writes_nothing(capsys):
     assert "Skipped #label" in capsys.readouterr().err
     # inkex writes no output when the document does not change.
     assert out.getvalue() == b""
+
+
+def test_report_selection_without_pattern(capsys):
+    out = io.BytesIO()
+    fp.FlatternPattern().run([SELECTION_SVG, "--id=gradient"], output=out)
+    assert "The selection has no pattern fill" in capsys.readouterr().err
+    assert out.getvalue() == b""
+
+
+@pytest.mark.parametrize("name", ["blank_fill", "no_path"])
+def test_pattern_that_paints_nothing_is_removed(name, capsys):
+    out = io.BytesIO()
+    fp.FlatternPattern().run([SELECTION_SVG, f"--id={name}"], output=out)
+    assert f"Removed the fill of #{name}: the pattern paints nothing." in capsys.readouterr().err
+    doc = load(out.getvalue())
+    assert doc.getElementById(name).style.get("fill") == "none"
+    assert doc.getElementById(f"{name}-flat") is None
 
 
 def test_run_without_selection_aborts(capsys):

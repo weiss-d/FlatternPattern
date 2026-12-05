@@ -6,6 +6,7 @@
     </pattern>
     <linearGradient id="grad"><stop offset="0" stop-color="#f00"/></linearGradient>
     <hatch id="hat" hatchUnits="userSpaceOnUse" pitch="5"><hatchpath d="M0 0"/></hatch>
+    <pattern id="blank" patternUnits="userSpaceOnUse" width="10" height="10"/>
     <meshgradient id="mesh" x="0" y="0"><meshrow><meshpatch><stop path="l 10,0" stop-color="#f00"/></meshpatch></meshrow></meshgradient>
     <rect id="in_defs" width="10" height="10" fill="url(#pat)"/>
   </defs>
@@ -14,6 +15,8 @@
   <rect id="gradient" x="40" width="20" height="20" fill="url(#grad)"/>
   <rect id="hatched" x="60" width="20" height="20" fill="url(#hat)"/>
   <rect id="meshed" x="160" width="20" height="20" fill="url(#mesh)"/>
+  <rect id="blank_fill" x="180" width="20" height="20" fill="url(#blank)"/>
+  <path id="no_path" d="" fill="url(#pat)"/>
   <rect id="missing" x="80" width="20" height="20" fill="url(#nothere)"/>
   <rect id="stroked" x="100" width="20" height="20" fill="none" stroke="url(#pat)"/>
   <g id="group" style="fill:url(#pat)">
