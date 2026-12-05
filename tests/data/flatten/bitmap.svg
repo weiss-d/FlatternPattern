@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="200" viewBox="0 0 200 200">
+  <!-- A raster image in the tile, as in the stock pattern "Cloth (bitmap)" of Inkscape.
+       The image is larger than the tile, and Inkscape links to the stock pattern
+       through a pattern with a patternTransform. The image goes 7 units past the tile,
+       more than in the stock pattern, so that a render shows a missing tile clip. -->
+  <defs>
+    <pattern id="cloth" patternUnits="userSpaceOnUse" width="45" height="45" style="fill:none" preserveAspectRatio="xMidYMid">
+      <image id="texture" width="52" height="52" x="0" y="0" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAQAAAC1+jfqAAACG0lEQVR42gEQAu/9AaWeJeZbDJb2svu/ZqqipQZe+GYq4Cz60/7qfUm1s1QQAo8K9Az7965xbUfCBeM7BBejBVpN3vLMEQ78Qr9mCF09BODj4kSTKDaSRjTDnGY/xRrhKkbwHNSGU/nuverrRBkUAx9dgSbCsSEtTxXfBt3Qwvjn/MYkAPBEofNPTwujKJfzAcjdBP9pF5iUlAIJX+msW/GG8xkZbe1qL5zxwTI5IYSkAfnv/ASqmqoFZilG5hYLrvFUYouQ7W02pvsP8gC7BGr9AWb8ltcSrIFx9bksQQLrd9sLArz4vAJLzP5YNsabFS76Ad7NThDBAT7CLPi3BuD/BDRdyLviKoMT6RzHqwpeCg8JAqYWF6rID6xY6wb7Sm/cWtP5WDMMcv6wrLoJUwapz2y0ASDphhDAxYE8Df+KBAauYfDw/PNS2aHaW6rJdum0PvrjAUbvKqFbZIi9/zV86Anc3x95DNr54Rof8qAi7v+JmVX+ASu7YMfRO+YnQvvIHLHQMPTw57zksPKkPv32+AscMcfiA8BfkuQr9PT/rtk19+o2BeOhRH38P+AR5rLkTWCkw2jRA3OYOj386f4aHuFpH2ayxd0NJeW1qVg7CUvqcOhhDkrRAqnf39Hg0SngUQsx/aj07DXk0a8JXLW5KH9ZIB1L90eHAskG/izPQKzUJVNHMUUlOMCv47YDOV3QnmgZfLRO1gT/2ycOQgiTvfwAAAAASUVORK5CYII="/>
+    </pattern>
+    <pattern id="cloth-placed" xlink:href="#cloth" patternTransform="translate(7,-5)"/>
+  </defs>
+  <rect id="target" class="target" x="10" y="10" width="120" height="180" fill="url(#cloth-placed)"/>
+  <circle id="ring" class="target" cx="165" cy="100" r="25" fill="none" stroke="url(#cloth-placed)" stroke-width="12"/>
+</svg>

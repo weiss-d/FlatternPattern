@@ -4,6 +4,19 @@ This file records the changes in each release of FlatternPattern.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-05
+
+### Added
+
+- Each option shows a tooltip that tells what it does.
+
+### Changed
+
+- The dialog is smaller. The Help tab gives a short summary and a link to the README.
+- Merged outlines: when the pattern has an image, text, a gradient or an effect,
+  the message tells what merged outlines need and what the pattern has. It also
+  tells you to use clipped copies for such patterns.
+
 ## [0.1.2] - 2026-12-05
 
 ### Fixed
@@ -40,6 +53,7 @@ First release.
   between the tiles.
 - Removal of the pattern definitions that nothing uses after the change.
 
+[0.2.0]: https://github.com/weiss-d/FlatternPattern/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/weiss-d/FlatternPattern/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/weiss-d/FlatternPattern/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/weiss-d/FlatternPattern/releases/tag/v0.1.0

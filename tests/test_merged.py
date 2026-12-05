@@ -4,11 +4,13 @@ import contextlib
 import functools
 import io
 import os
+import re
 import shutil
+import subprocess
 
 import inkex
 import pytest
-from conftest import load
+from conftest import INKSCAPE, load
 from inkex.command import CommandNotFound
 from test_flatten import (
     FIXTURES,
@@ -68,6 +70,27 @@ SOURCES = [os.path.join(FLATTEN, n) for n in FIXTURES] + [
 needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="no rsvg-convert")
 
 
+def inkscape_version() -> tuple[int, ...]:
+    """Return the version of Inkscape, for example (1, 4), or () without it."""
+    if shutil.which(INKSCAPE) is None:
+        return ()
+    out = subprocess.run([INKSCAPE, "--version"], capture_output=True, text=True).stdout
+    match = re.search(r"Inkscape (\d+)\.(\d+)", out)
+    return (int(match[1]), int(match[2])) if match else ()
+
+
+# Inkscape 1.5-dev draws the edges of a scaled image soft: the edge pixels mix with
+# the background. Each tile copy of the image starts at a tile edge, so the render
+# of the output shows a light line at each seam. Inkscape 1.4 and rsvg-convert draw
+# the edges sharp, and the pattern fill in the input shows no lines.
+# At scale 1, the render test of clipped mode stays just below the limit.
+image_edge = pytest.mark.xfail(
+    inkscape_version() >= (1, 5),
+    reason="Inkscape 1.5 draws the edges of a scaled image soft",
+    strict=True,
+)
+
+
 def sources(differs, extra=None):
     """Return SOURCES with each file in differs marked as an expected failure.
     extra maps a file name to one more mark."""
@@ -101,7 +124,7 @@ def compare_merged(path, tmp_path, render):
 
 
 @pytest.mark.inkscape
-@pytest.mark.parametrize("path", sources(MERGED_INKSCAPE_DIFFERS))
+@pytest.mark.parametrize("path", sources(MERGED_INKSCAPE_DIFFERS, {"bitmap.svg": image_edge}))
 def test_inkscape_renders_merged_like_input(path, tmp_path):
     compare_merged(path, tmp_path, render_inkscape)
 
@@ -131,8 +154,8 @@ def test_stencil_merged_is_one_path(tmp_path):
 @pytest.mark.inkscape
 def test_merged_notes():
     assert (
-        "Made clipped copies for the fill of #blurred: The tile content has a filter"
-        in (merged(os.path.join(FLATTEN, "css_hidden.svg"))[1])
+        "Made clipped copies for the fill of #blurred: Merged outlines use only plain shapes, "
+        "but the pattern has a filter" in (merged(os.path.join(FLATTEN, "css_hidden.svg"))[1])
     )
     assert (
         "#target has more than one color. The merged path uses the first color, #06c."
@@ -288,9 +311,13 @@ DOT = '<circle cx="5" cy="5" r="3" fill="#06c"/>'
         (
             '<linearGradient id="g"><stop offset="0" stop-color="#f00"/></linearGradient>'
             '<rect width="5" height="5" fill="url(#g)"/>',
-            "The tile content has a fill with a paint server.",
+            "Merged outlines use only flat colors, but the fill of a shape in the pattern "
+            "is a gradient or a pattern.",
         ),
-        ('<image width="5" height="5" href="dot.png"/>', "The tile content has a <image> element."),
+        (
+            '<image width="5" height="5" href="dot.png"/>',
+            "Merged outlines use only shapes, but the pattern has an image.",
+        ),
     ],
 )
 def test_merged_falls_back_for_content_with_more_than_shapes(tmp_path, capsys, content, reason):
@@ -302,7 +329,12 @@ def test_merged_falls_back_for_content_with_more_than_shapes(tmp_path, capsys, c
     )
     doc = load(flatten(path, MERGED))
     assert len(doc.getElementById("r-fill")) == 25
-    assert f"Made clipped copies for the fill of #r: {reason}" in capsys.readouterr().err
+    message = f"Made clipped copies for the fill of #r: {reason} {fp_merged.USE_CLIPPED}"
+    assert message in capsys.readouterr().err
+
+
+def test_each_unbounded_element_has_a_name_for_the_message():
+    assert fp_merged.KINDS.keys() == fp_merged.UNBOUNDED
 
 
 @pytest.mark.parametrize(

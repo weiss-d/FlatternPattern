@@ -162,7 +162,7 @@ the object.
 
 ### Tested with
 
-Automatic tests on Inkscape 1.4.4 on Linux, Windows and macOS, with the bundled `inkex`. The suite currently has 390 tests. 113 of them render the input and the output to PNG and compare the pixels. CI runs all tests on each push to `main` and each pull request. A pull request merges to `main` only when the lint and the tests pass on Linux, Windows and macOS. The tests must also run every line and every branch of the code. A second workflow runs them with the Inkscape 1.5 nightly build to ensure future compatibility.
+Automatic tests on Inkscape 1.4.4 on Linux, Windows and macOS, with the bundled `inkex`. The suite currently has 403 tests. 121 of them render the input and the output to PNG and compare the pixels. CI runs all tests on each push to `main` and each pull request. A pull request merges to `main` only when the lint and the tests pass on Linux, Windows and macOS. The tests must also run every line and every branch of the code. A second workflow runs them with the Inkscape 1.5 nightly build to ensure future compatibility.
 
 I also tested the extension dialog manually on Manjaro Linux, Windows 11 and macOS Sonoma.
 
