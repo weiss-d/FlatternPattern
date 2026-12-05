@@ -40,3 +40,9 @@ markers = ["inkscape: renders with the inkscape executable"]
 source = ["."]
 omit = ["tests/*"]
 relative_files = true
+branch = true
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true

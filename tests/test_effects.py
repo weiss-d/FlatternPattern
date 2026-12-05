@@ -35,7 +35,8 @@ def test_effect_copy_keeps_its_internal_references(tmp_path):
     mask = (
         '<mask id="m" maskContentUnits="objectBoundingBox">'
         '<linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient>'
-        '<rect width="1" height="1" fill="url(#g)"/></mask>'
+        '<linearGradient id="h" xlink:href="#g" x2="0.5"/>'
+        '<rect width="1" height="1" fill="url(#h)"/></mask>'
     )
     path = write(
         tmp_path,
@@ -44,9 +45,10 @@ def test_effect_copy_keeps_its_internal_references(tmp_path):
     )
     doc = load(flatten(path))
     # The content of the copy is in a wrapper group with the box transform.
-    gradient, rect = doc.getElementById("m-flat")[0]
+    gradient, linked, rect = doc.getElementById("m-flat")[0]
     assert gradient.get("id") == "g-flat"
-    assert rect.get("fill") == "url(#g-flat)"
+    assert linked.get("xlink:href") == "#g-flat"
+    assert rect.get("fill") == "url(#h-flat)"
     assert doc.getElementById("g") is None  # the original mask is unused, so it goes
 
 
@@ -79,6 +81,45 @@ def test_effect_copy_follows_href_chain(tmp_path):
     assert [copy.get(n) for n in ("x", "y", "width", "height")] == ["10", "20", "50", "40"]
     assert copy.get("xlink:href") is None
     assert copy[0].TAG == "feGaussianBlur"
+
+
+def flat_effect(tmp_path, defs: str, prop: str, effect_id: str):
+    """Flatten a rect at x 10..60, y 20..60 with prop="url(#effect_id)".
+    Return the copy of the effect."""
+    body = (
+        '<rect id="r" class="target" x="10" y="20" width="50" height="40" '
+        f'fill="url(#p)" {prop}="url(#{effect_id})"/>'
+    )
+    return load(flatten(write(tmp_path, defs, body))).getElementById(f"{effect_id}-flat")
+
+
+def test_effect_copy_ignores_circular_href(tmp_path):
+    filters = (
+        '<filter id="f" xlink:href="#g"><feGaussianBlur stdDeviation="1"/></filter>'
+        '<filter id="g" xlink:href="#f"/>'
+    )
+    copy = flat_effect(tmp_path, filters, "filter", "f")
+    assert copy.get("xlink:href") is None
+    assert [c.TAG for c in copy] == ["feGaussianBlur"]
+
+
+def test_effect_copy_bad_region_value_gives_default(tmp_path):
+    # The defaults are -10% for x and y, 120% for width and height.
+    copy = flat_effect(
+        tmp_path,
+        '<filter id="f" x="abc"><feGaussianBlur stdDeviation="1"/></filter>',
+        "filter",
+        "f",
+    )
+    assert [copy.get(n) for n in ("x", "y", "width", "height")] == ["5", "16", "60", "48"]
+
+
+def test_effect_copy_of_empty_clip_stays_empty(tmp_path):
+    # An empty clipPath clips all of the element away.
+    clip = '<clipPath id="c" clipPathUnits="objectBoundingBox"/>'
+    copy = flat_effect(tmp_path, clip, "clip-path", "c")
+    assert copy.TAG == "clipPath"
+    assert len(copy) == 0
 
 
 def test_note_for_filter_primitive_units(tmp_path, capsys):

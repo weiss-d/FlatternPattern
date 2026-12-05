@@ -44,3 +44,6 @@ jobs:
         uses: py-cov-action/python-coverage-comment-action@281cb0dcb5b15d4773037d51873558fddc5a7df8 # v4.7
         with:
           GITHUB_TOKEN: ${{ github.token }}
+      # After the comment, so that the badge and the report show a drop too.
+      # fail_under in pyproject.toml stops the job below 100 % line and branch coverage.
+      - run: uv run coverage report

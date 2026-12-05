@@ -326,6 +326,17 @@ def test_plan_small_values_are_not_zero():
     assert ft.plan(tiny_viewbox, BBOX, BBOX, VIEWPORT, limit=2000) is not None
 
 
+def test_plan_zero_size_tile_paints_nothing():
+    assert ft.plan(rp(width="0"), BBOX, BBOX, VIEWPORT, limit=100) is None
+
+
+@pytest.mark.parametrize(("angle", "cell"), [(90, (0, -1)), (180, (-1, -1)), (270, (-1, 0))])
+def test_cells_skip_rows_that_only_touch_the_region(angle, cell):
+    # The rotation gives float noise: a corner can go 1e-16 into the next row.
+    region = inkex.BoundingBox((0, 10), (0, 10))
+    assert list(ft.cells(ft.Tile(0, 0, 10, 10), inkex.Transform(rotate=angle), region)) == [cell]
+
+
 def test_plan_singular_transform_paints_nothing():
     flat = rp(transform=inkex.Transform(scale=(1, 0)))
     assert ft.plan(flat, BBOX, BBOX, VIEWPORT, limit=100) is None
@@ -377,6 +388,11 @@ def test_stroke_region_zero_width_paints_nothing():
     assert ft.stroke_region(RECT, style, VIEWPORT) is None
 
 
+def test_stroke_region_of_empty_path_paints_nothing():
+    style = inkex.Style(stroke="#000", stroke_width="2")
+    assert ft.stroke_region(inkex.Path(""), style, VIEWPORT) is None
+
+
 def hull_box(d, **props):
     points = ft.stroke_hull(inkex.Path(d), inkex.Style(**props), VIEWPORT)
     xs, ys = [p[0] for p in points], [p[1] for p in points]
@@ -400,6 +416,12 @@ def test_stroke_hull_diagonal_line_is_exact():
 
 def test_stroke_hull_miter_join_uses_miter_limit():
     box = hull_box("M 0 0 L 10 0 L 10 10", stroke="#000", stroke_width="2")
+    assert box == (-0.0, -4, 14, 10)
+
+
+def test_stroke_hull_bad_miter_limit_gives_default():
+    # The box of the test above: 4 is the initial value of stroke-miterlimit.
+    box = hull_box("M 0 0 L 10 0 L 10 10", stroke="#000", stroke_width="2", stroke_miterlimit="x")
     assert box == (-0.0, -4, 14, 10)
 
 
@@ -429,11 +451,23 @@ def test_stroke_hull_without_stroke_is_the_path():
 
 @pytest.mark.parametrize(
     ("font", "width", "expected"),
-    [("40px", "0.5em", 20.0), ("40px", "1ex", 20.0), ("150%", "1em", 16.0), (None, "1em", 16.0)],
+    [
+        ("40px", "0.5em", 20.0),
+        ("40px", "1ex", 20.0),
+        ("150%", "1em", 16.0),
+        (None, "1em", 16.0),
+        ("large", "1em", 16.0),  # a keyword gives the CSS default
+    ],
 )
 def test_stroke_width_em_uses_font_size(font, width, expected):
     style = inkex.Style(stroke_width=width, **({"font_size": font} if font else {}))
     assert ft.stroke_width(style, VIEWPORT) == pytest.approx(expected)
+
+
+def test_bad_percentage_stays_as_it_is():
+    rect = inkex.Rectangle(x="x%", width="50%")
+    ft.resolve_percentages(rect, VIEWPORT)
+    assert (rect.get("x"), rect.get("width")) == ("x%", "100")
 
 
 def test_shape_path_resolves_percentages():

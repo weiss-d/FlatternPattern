@@ -26,7 +26,7 @@ from typing import NamedTuple
 
 import inkex
 
-from fp_resolve import SVG_NS, ResolvedPattern, SkipError, chain, parse_length
+from fp_resolve import SVG_NS, ResolvedPattern, SkipError, chain, is_transform, parse_length
 from fp_svg import (
     RESET_STYLE,
     below_one,
@@ -40,6 +40,7 @@ from fp_svg import (
     set_raw,
     take_props,
     unique_id,
+    up_to,
     url_id,
 )
 from fp_tiling import (
@@ -50,7 +51,6 @@ from fp_tiling import (
     min_stretch,
     overlap_of,
     resolve_percentages,
-    shape_path,
     stroke_hull,
     stroke_width,
     tile_transform,
@@ -155,6 +155,8 @@ def styled_copy(original, reset: bool, viewport: tuple[float, float]):
             continue  # comments and processing instructions
         dst.attrib.pop("id", None)
         dst.attrib.pop("class", None)  # the style below already holds the class rules
+        if "transform" in dst.attrib and not is_transform(dst.attrib["transform"]):
+            del dst.attrib["transform"]  # the SVG spec ignores a transform that is not valid
         if src.tag.startswith(SVG_NS):
             style = src.specified_style()
             values = {k: style.get(k) for k in style}
@@ -175,15 +177,12 @@ def template_of(part: Part, reset: bool, viewport: tuple[float, float]):
 
 
 def transform_within(elem, top) -> inkex.Transform:
-    """Return the transform from the coordinates of elem to the parent of top."""
+    """Return the transform from the coordinates of elem to the parent of top.
+    top is elem or an ancestor of elem."""
     transform = inkex.Transform()
-    node = elem
-    while node is not None:
+    for node in up_to(elem, top):
         # Not node.transform: inkex writes that value back with 6 significant digits.
         transform = inkex.Transform(node.attrib.get("transform")) @ transform
-        if node is top:
-            break
-        node = node.getparent()
     return transform
 
 
@@ -446,10 +445,9 @@ def flatten_element(
     return group
 
 
-def output_group(elem, bbox=None):
+def output_group(elem, bbox):
     """Put a new group at the place of elem and return it. The transform and the
     GROUP_PROPS of elem move to the group. bbox is the geometric box of elem.
-    Without bbox, the function measures elem.
 
     The tiles make the box of the group larger than the box of elem. Thus a
     clip, mask or filter in objectBoundingBox units changes to a copy in
@@ -457,8 +455,6 @@ def output_group(elem, bbox=None):
     an effect on a box with no area disables the rendering of elem, so then the
     group gets display:none."""
     svg = elem.root
-    if bbox is None:
-        bbox = shape_path(elem, (svg.viewbox_width, svg.viewbox_height)).bounding_box()
     group = inkex.Group()
     group.set("id", unique_id(svg, f"{elem.get_id()}-flat"))
     elem.addprevious(group)

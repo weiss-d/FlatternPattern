@@ -1,5 +1,7 @@
 import io
 import os
+import runpy
+import sys
 
 import inkex
 import pytest
@@ -34,12 +36,13 @@ def test_gradient_is_ignored(svg):
     assert fp.collect(select(svg, "gradient"), True) == ([], [])
 
 
-def test_hatch_and_missing_are_skipped(svg):
-    targets, skips = fp.collect(select(svg, "hatched", "missing"), True)
+def test_hatch_mesh_and_missing_are_skipped(svg):
+    targets, skips = fp.collect(select(svg, "hatched", "meshed", "missing"), True)
     assert targets == []
-    assert ids(skips) == ["hatched", "missing"]
+    assert ids(skips) == ["hatched", "meshed", "missing"]
     assert "hatch" in skips[0].reason
-    assert "not in the document" in skips[1].reason
+    assert "mesh gradient" in skips[1].reason
+    assert "not in the document" in skips[2].reason
 
 
 def test_stroke_option(svg):
@@ -92,7 +95,7 @@ def test_image_with_pattern_is_ignored(svg):
 def test_root_selection_walks_document(svg):
     targets, _ = fp.collect([svg], False)
     # in_defs is inside <defs>, so it is not a target.
-    assert ids(targets) == ["plain", "fallback", "child1", "child2"]
+    assert ids(targets) == ["plain", "fallback", "blank_fill", "no_path", "child1", "child2"]
 
 
 def test_report_does_not_add_ids(capsys):
@@ -111,6 +114,23 @@ def test_report_without_change_writes_nothing(capsys):
     assert out.getvalue() == b""
 
 
+def test_report_selection_without_pattern(capsys):
+    out = io.BytesIO()
+    fp.FlatternPattern().run([SELECTION_SVG, "--id=gradient"], output=out)
+    assert "The selection has no pattern fill" in capsys.readouterr().err
+    assert out.getvalue() == b""
+
+
+@pytest.mark.parametrize("name", ["blank_fill", "no_path"])
+def test_pattern_that_paints_nothing_is_removed(name, capsys):
+    out = io.BytesIO()
+    fp.FlatternPattern().run([SELECTION_SVG, f"--id={name}"], output=out)
+    assert f"Removed the fill of #{name}: the pattern paints nothing." in capsys.readouterr().err
+    doc = load(out.getvalue())
+    assert doc.getElementById(name).style.get("fill") == "none"
+    assert doc.getElementById(f"{name}-flat") is None
+
+
 def test_run_without_selection_aborts(capsys):
     with pytest.raises(SystemExit):
         fp.FlatternPattern().run([SELECTION_SVG], output=io.BytesIO())
@@ -124,3 +144,11 @@ def test_run_flattens_and_reports_skips(capsys):
     doc = load(out.getvalue())
     assert doc.getElementById("plain-flat") is not None
     assert doc.getElementById("plain").style.get("fill") == "none"
+
+
+def test_script_runs_as_inkscape_starts_it(monkeypatch, capsysbinary):
+    # Inkscape starts the extension as a script and reads the output from stdout.
+    monkeypatch.setattr(sys, "argv", ["flatternpattern.py", "--id=plain", SELECTION_SVG])
+    runpy.run_path(fp.__file__, run_name="__main__")
+    doc = load(capsysbinary.readouterr().out)
+    assert doc.getElementById("plain-flat") is not None

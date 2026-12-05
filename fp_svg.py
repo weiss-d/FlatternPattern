@@ -65,6 +65,14 @@ def rendered(elem):
         yield from rendered(child)
 
 
+def up_to(elem, top) -> list:
+    """Return elem and its ancestors up to top, with top."""
+    nodes = [elem]
+    while nodes[-1] is not top and nodes[-1].getparent() is not None:
+        nodes.append(nodes[-1].getparent())
+    return nodes
+
+
 def num(value: float) -> str:
     text = f"{value:.12g}"
     return "0" if text == "-0" else text

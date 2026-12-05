@@ -20,10 +20,12 @@ from test_flatten import (
     REAL_SCALE,
     REAL_TILE_LIMIT,
     RSVG_DIFFERS,
+    RSVG_SHIFT_FIXTURE,
     different_part,
     flatten,
     render_inkscape,
     render_rsvg,
+    rsvg_shift,
     stencil,
 )
 
@@ -66,12 +68,15 @@ SOURCES = [os.path.join(FLATTEN, n) for n in FIXTURES] + [
 needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="no rsvg-convert")
 
 
-def sources(differs):
-    """Return SOURCES with each file in differs marked as an expected failure."""
+def sources(differs, extra=None):
+    """Return SOURCES with each file in differs marked as an expected failure.
+    extra maps a file name to one more mark."""
     params = []
     for path in SOURCES:
         name = os.path.basename(path)
         marks = [pytest.mark.xfail(reason=differs[name], strict=True)] if name in differs else []
+        if extra and name in extra:
+            marks.append(extra[name])
         params.append(pytest.param(path, id=name, marks=marks))
     return params
 
@@ -103,7 +108,7 @@ def test_inkscape_renders_merged_like_input(path, tmp_path):
 
 @pytest.mark.inkscape
 @needs_rsvg
-@pytest.mark.parametrize("path", sources(MERGED_RSVG_DIFFERS))
+@pytest.mark.parametrize("path", sources(MERGED_RSVG_DIFFERS, {RSVG_SHIFT_FIXTURE: rsvg_shift}))
 def test_rsvg_renders_merged_like_input(path, tmp_path):
     compare_merged(path, tmp_path, render_rsvg)
 
@@ -277,16 +282,60 @@ def document(path, content: str, body: str, style: str = "") -> str:
 DOT = '<circle cx="5" cy="5" r="3" fill="#06c"/>'
 
 
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (
+            '<linearGradient id="g"><stop offset="0" stop-color="#f00"/></linearGradient>'
+            '<rect width="5" height="5" fill="url(#g)"/>',
+            "The tile content has a fill with a paint server.",
+        ),
+        ('<image width="5" height="5" href="dot.png"/>', "The tile content has a <image> element."),
+    ],
+)
+def test_merged_falls_back_for_content_with_more_than_shapes(tmp_path, capsys, content, reason):
+    # The check comes before the Inkscape run.
+    path = document(
+        tmp_path / "d.svg",
+        content,
+        '<rect id="r" class="target" width="50" height="50" fill="url(#p)"/>',
+    )
+    doc = load(flatten(path, MERGED))
+    assert len(doc.getElementById("r-fill")) == 25
+    assert f"Made clipped copies for the fill of #r: {reason}" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        ('<g id="out"/>', None),  # the result paints nothing
+        ('<g id="out"><rect width="1" height="1"/></g>', "did not give a path"),
+        ('<g id="out"><path d="M 0 0"/></g><path id="cut"/>', "did not complete"),
+        ('<g id="other"/>', "did not give a result"),
+    ],
+)
+def test_result_path_checks_the_inkscape_result(result, expected):
+    root = load(f'<svg xmlns="http://www.w3.org/2000/svg">{result}</svg>'.encode())
+    if expected is None:
+        assert fp_merged.result_path(root, "out", "cut") is None
+    else:
+        with pytest.raises(fp_merged.MergeError, match=expected):
+            fp_merged.result_path(root, "out", "cut")
+
+
 @pytest.mark.inkscape
 def test_merged_ignores_content_that_does_not_render(tmp_path):
-    hidden = '<defs><rect id="big" width="10" height="10"/></defs>'
+    hidden = (
+        '<defs><rect id="big" width="10" height="10"/></defs>'
+        '<rect width="10" height="10" visibility="hidden"/>'
+    )
     path = document(
         tmp_path / "d.svg",
         hidden + DOT,
         '<rect id="r" class="target" width="50" height="50" fill="url(#p)"/>',
     )
     box = inkex.Path(load(flatten(path, MERGED)).getElementById("r-fill")[0].get("d"))
-    # Only the 25 dots, one subpath each. The rect in <defs> would fill the whole target.
+    # Only the 25 dots, one subpath each. Each rect would fill the whole target.
     assert len(box.to_superpath()) == 25
 
 
@@ -340,13 +389,19 @@ def test_merged_path_resists_stylesheet(tmp_path):
     assert merged_path.style.get("opacity") == "1"
 
 
-def test_merged_with_bad_output_makes_clipped_copies(monkeypatch, capsys):
-    monkeypatch.setattr(fp_merged, "inkscape_command", lambda svg, **kwargs: b"<svg")
+@pytest.mark.parametrize(
+    "output",
+    [
+        b"<svg",  # inkex repairs it: the result container is not there
+        b"",  # inkex reads bytes that are not XML as a file name
+        b"not xml",
+    ],
+)
+def test_merged_with_bad_output_makes_clipped_copies(output, monkeypatch, capsys):
+    monkeypatch.setattr(fp_merged, "inkscape_command", lambda svg, **kwargs: output)
     doc = load(flatten("lines.svg", MERGED))
     assert len(doc.getElementById("target-fill")) == 15
-    assert "Made clipped copies for the fill of #target: Inkscape did not" in (
-        capsys.readouterr().err
-    )
+    assert "Made clipped copies for the fill of #target: Inkscape " in capsys.readouterr().err
 
 
 def test_one_note_for_one_error(tmp_path, monkeypatch, capsys):

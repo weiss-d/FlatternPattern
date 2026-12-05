@@ -4,7 +4,7 @@ import inkex
 import pytest
 from conftest import DATA
 
-from fp_resolve import Length, SkipError, chain, parse_length, resolve
+from fp_resolve import Length, SkipError, chain, is_transform, parse_length, resolve
 
 
 @pytest.fixture(scope="module")
@@ -122,6 +122,20 @@ def test_invalid_values_count_as_not_set(svg):
     assert rp.transform == inkex.Transform()
     assert rp.aspect == "none"
     assert text(rp.x, rp.width) == ("0", "41")
+
+
+@pytest.mark.parametrize(
+    ("value", "is_valid"),
+    [
+        ("rotate(30) translate(1, 2)", True),
+        ("bogus", False),
+        ("matrix(1,2)", False),  # inkex raises ValueError
+        ("scale()", False),  # inkex raises TypeError
+        ("skewX(1,2)", False),  # inkex raises TypeError
+    ],
+)
+def test_is_transform(value, is_valid):
+    assert is_transform(value) == is_valid
 
 
 def test_values_lose_outer_spaces(svg):

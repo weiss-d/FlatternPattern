@@ -14,6 +14,7 @@ of Inkscape takes about 1.5 s. One path with all copies makes step 2 about 12
 times faster than one path for each tile (see docs/spike-merged-mode.md).
 """
 
+import io
 import math
 import os
 from tempfile import TemporaryDirectory
@@ -44,6 +45,7 @@ from fp_svg import (
     set_props,
     set_raw,
     unique_id,
+    up_to,
 )
 from fp_tiling import encloses_area, overlap_of, tile_transform
 
@@ -128,9 +130,13 @@ def run(groups: list, actions: list[str], frame: dict):
         except (CommandNotFound, ProgramRunError, OSError) as err:
             raise MergeError(f"Inkscape did not run: {err}") from err
     try:
-        return inkex.load_svg(out).getroot()
+        # Not the bytes themselves: inkex reads bytes that are not XML as a file name.
+        root = inkex.load_svg(io.BytesIO(out)).getroot()
     except (etree.XMLSyntaxError, ValueError) as err:
         raise MergeError(f"Inkscape gave a document that is not valid: {err}") from err
+    if root is None:  # inkex repairs text that is not XML to a document with no root
+        raise MergeError("Inkscape gave a document that is not valid.")
+    return root
 
 
 def frame_of(svg) -> dict:
@@ -191,14 +197,6 @@ def result_path(root, container: str, cut: str) -> inkex.Path | None:
     return inkex.Path(children[0].attrib.get("d", "")).transform(
         inkex.Transform(children[0].attrib.get("transform"))
     )
-
-
-def up_to(elem, top) -> list:
-    """Return elem and its ancestors up to top, with top."""
-    nodes = [elem]
-    while nodes[-1] is not top and nodes[-1].getparent() is not None:
-        nodes.append(nodes[-1].getparent())
-    return nodes
 
 
 def hidden(elem, top) -> bool:
