@@ -34,12 +34,13 @@ def test_gradient_is_ignored(svg):
     assert fp.collect(select(svg, "gradient"), True) == ([], [])
 
 
-def test_hatch_and_missing_are_skipped(svg):
-    targets, skips = fp.collect(select(svg, "hatched", "missing"), True)
+def test_hatch_mesh_and_missing_are_skipped(svg):
+    targets, skips = fp.collect(select(svg, "hatched", "meshed", "missing"), True)
     assert targets == []
-    assert ids(skips) == ["hatched", "missing"]
+    assert ids(skips) == ["hatched", "meshed", "missing"]
     assert "hatch" in skips[0].reason
-    assert "not in the document" in skips[1].reason
+    assert "mesh gradient" in skips[1].reason
+    assert "not in the document" in skips[2].reason
 
 
 def test_stroke_option(svg):
