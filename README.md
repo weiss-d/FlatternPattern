@@ -2,16 +2,11 @@
 
 [Full report](https://htmlpreview.github.io/?https://github.com/weiss-d/FlatternPattern/blob/python-coverage-comment-action-data/htmlcov/index.html)
 
-| Name               |    Stmts |     Miss |   Cover |   Missing |
-|------------------- | -------: | -------: | ------: | --------: |
-| flatternpattern.py |      218 |        4 |     98% |75, 201, 367, 417 |
-| fp\_cleanup.py     |       37 |        0 |    100% |           |
-| fp\_clipped.py     |      291 |       10 |     97% |155, 214, 223-224, 295, 461, 483-484, 571-572 |
-| fp\_merged.py      |      185 |        7 |     96% |132-133, 188, 190, 208, 236, 272 |
-| fp\_resolve.py     |       55 |        2 |     96% |     38-39 |
-| fp\_svg.py         |       81 |        2 |     98% |  172, 175 |
-| fp\_tiling.py      |      214 |        9 |     96% |167-168, 207-208, 225, 241-242, 364, 382 |
-| **TOTAL**          | **1081** |   **34** | **97%** |           |
+| Name      |    Stmts |     Miss |   Branch |   BrPart |    Cover |   Missing |
+|---------- | -------: | -------: | -------: | -------: | -------: | --------: |
+| **TOTAL** | **1081** |    **0** |  **354** |    **0** | **100%** |           |
+
+7 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
