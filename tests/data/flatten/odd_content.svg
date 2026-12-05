@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:x="urn:example" width="200" height="200" viewBox="0 0 200 200">
+  <!-- Valid content that the extension must copy as it is: comments, an element
+       in another namespace, a stroke-width that is not valid, and a comment in
+       a clipPath with objectBoundingBox units. -->
+  <defs>
+    <pattern id="odd" patternUnits="userSpaceOnUse" width="25" height="25">
+      <g>
+        <!-- a comment in the content -->
+        <x:data value="1"/>
+        <rect x="5" y="5" width="12" height="12" fill="#909" stroke="#909" stroke-width="abc"/>
+      </g>
+    </pattern>
+    <clipPath id="half" clipPathUnits="objectBoundingBox">
+      <!-- a comment in the clip -->
+      <rect width="0.5" height="1"/>
+    </clipPath>
+  </defs>
+  <rect id="target" class="target" x="10" y="10" width="180" height="180" fill="url(#odd)" clip-path="url(#half)"/>
+</svg>
