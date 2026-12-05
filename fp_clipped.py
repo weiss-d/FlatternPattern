@@ -50,7 +50,6 @@ from fp_tiling import (
     min_stretch,
     overlap_of,
     resolve_percentages,
-    shape_path,
     stroke_hull,
     stroke_width,
     tile_transform,
@@ -448,10 +447,9 @@ def flatten_element(
     return group
 
 
-def output_group(elem, bbox=None):
+def output_group(elem, bbox):
     """Put a new group at the place of elem and return it. The transform and the
     GROUP_PROPS of elem move to the group. bbox is the geometric box of elem.
-    Without bbox, the function measures elem.
 
     The tiles make the box of the group larger than the box of elem. Thus a
     clip, mask or filter in objectBoundingBox units changes to a copy in
@@ -459,8 +457,6 @@ def output_group(elem, bbox=None):
     an effect on a box with no area disables the rendering of elem, so then the
     group gets display:none."""
     svg = elem.root
-    if bbox is None:
-        bbox = shape_path(elem, (svg.viewbox_width, svg.viewbox_height)).bounding_box()
     group = inkex.Group()
     group.set("id", unique_id(svg, f"{elem.get_id()}-flat"))
     elem.addprevious(group)
