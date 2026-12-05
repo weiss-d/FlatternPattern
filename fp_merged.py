@@ -45,6 +45,7 @@ from fp_svg import (
     set_props,
     set_raw,
     unique_id,
+    up_to,
 )
 from fp_tiling import encloses_area, overlap_of, tile_transform
 
@@ -196,14 +197,6 @@ def result_path(root, container: str, cut: str) -> inkex.Path | None:
     return inkex.Path(children[0].attrib.get("d", "")).transform(
         inkex.Transform(children[0].attrib.get("transform"))
     )
-
-
-def up_to(elem, top) -> list:
-    """Return elem and its ancestors up to top, with top."""
-    nodes = [elem]
-    while nodes[-1] is not top and nodes[-1].getparent() is not None:
-        nodes.append(nodes[-1].getparent())
-    return nodes
 
 
 def hidden(elem, top) -> bool:

@@ -40,6 +40,7 @@ from fp_svg import (
     set_raw,
     take_props,
     unique_id,
+    up_to,
     url_id,
 )
 from fp_tiling import (
@@ -176,15 +177,12 @@ def template_of(part: Part, reset: bool, viewport: tuple[float, float]):
 
 
 def transform_within(elem, top) -> inkex.Transform:
-    """Return the transform from the coordinates of elem to the parent of top."""
+    """Return the transform from the coordinates of elem to the parent of top.
+    top is elem or an ancestor of elem."""
     transform = inkex.Transform()
-    node = elem
-    while node is not None:
+    for node in up_to(elem, top):
         # Not node.transform: inkex writes that value back with 6 significant digits.
         transform = inkex.Transform(node.attrib.get("transform")) @ transform
-        if node is top:
-            break
-        node = node.getparent()
     return transform
 
 
