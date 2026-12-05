@@ -31,7 +31,7 @@
             <label>The extension skips text, clones, hatch fills and mesh gradients, and shows a message. Merged outlines make clipped copies when the tile has more than shapes.</label>
             <label>The full help and the known limitations are in the README:</label>
             <label appearance="url">https://github.com/weiss-d/FlatternPattern#readme</label>
-            <label>Version 0.1.2</label>
+            <label>Version 0.2.0</label>
         </page>
     </param>
     <effect needs-live-preview="false">
