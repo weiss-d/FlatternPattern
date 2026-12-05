@@ -4,15 +4,21 @@
     <id>io.github.weiss-d.flattern_pattern</id>
     <param name="tab" type="notebook">
         <page name="options" gui-text="Options">
-            <param name="mode" type="optiongroup" appearance="combo" gui-text="Output mode:">
+            <param name="mode" type="optiongroup" appearance="combo" gui-text="Output mode:"
+                   gui-description="Clipped copies: one copy of the tile content in each tile, with a clip in the shape of the object. You can edit the result. Merged outlines: one filled path with one color, for stencils, plotters and cutters. This mode starts Inkscape in the background and needs more time.">
                 <option value="clipped">Clipped copies</option>
                 <option value="merged">Merged outlines</option>
             </param>
-            <param name="stroke_patterns" type="bool" gui-text="Also flatten stroke patterns (always as clipped copies)">true</param>
-            <param name="keep_original" type="bool" gui-text="Keep a hidden copy of the original">false</param>
-            <param name="cleanup_defs" type="bool" gui-text="Remove unused pattern definitions">true</param>
-            <param name="tile_limit" type="int" min="1" max="1000000" gui-text="Maximum number of tiles:">2000</param>
-            <param name="tolerance" type="float" min="0" max="1" precision="3" gui-text="Seam overlap (merged outlines):">0.01</param>
+            <param name="stroke_patterns" type="bool" gui-text="Also flatten stroke patterns (always as clipped copies)"
+                   gui-description="Replace pattern strokes also. A stroke always gets clipped copies, with a mask in the shape of the stroke.">true</param>
+            <param name="keep_original" type="bool" gui-text="Keep a hidden copy of the original"
+                   gui-description="Put a hidden copy of each object after its new group. The copy gets the id ID-original.">false</param>
+            <param name="cleanup_defs" type="bool" gui-text="Remove unused pattern definitions"
+                   gui-description="Remove the pattern definitions that nothing uses after the change.">true</param>
+            <param name="tile_limit" type="int" min="1" max="1000000" gui-text="Maximum number of tiles:"
+                   gui-description="If the selection needs more tiles, the extension stops and changes nothing.">2000</param>
+            <param name="tolerance" type="float" min="0" max="1" precision="3" gui-text="Seam overlap (merged outlines):"
+                   gui-description="Merged outlines only. Each tile grows by this distance, in user units, so that the tiles join with no gaps.">0.01</param>
             <param name="seam_bleed" type="bool" gui-text="Overlap clipped copies to hide seams"
                    gui-description="Renderers show thin light lines where two tiles meet. Select this option to make the shapes in each tile larger by the seam bleed.">false</param>
             <param name="bleed_px" type="float" min="0" max="5" precision="2" gui-text="Seam bleed (px):"
@@ -21,23 +27,11 @@
                    gui-description="Inkscape 1.4 shows patterns with objectBoundingBox units at another place than browsers. Select this option to keep the Inkscape view.">false</param>
         </page>
         <page name="help" gui-text="Help">
-            <label xml:space="preserve">FlatternPattern replaces a pattern fill or a pattern stroke with real geometry.
-
-Clipped copies: the extension puts one copy of the tile content for each tile. A clip path with the shape of the object hides the rest. For a stroke, a mask with the shape of the stroke hides the rest. The result is exact and you can edit it.
-
-Merged outlines: the extension converts strokes to paths and makes one filled path. Use this mode for stencils, plotters and cutters. This mode starts Inkscape in the background and needs more time. The path has the first color of the tile and no transparency. Pattern strokes always get clipped copies. The extension also makes clipped copies, and shows a message, in these cases:
-- Inkscape does not start, or it gives no result.
-- The tile has an image, text, a filter, a mask, a clip, markers, a gradient or a nested pattern.
-
-The extension skips these objects and shows a message:
-- text (use Object to Path first)
-- clones (unlink them first)
-- hatch fills and mesh gradients
-- pattern strokes that do not scale with the object (vector-effect)
-
-If the number of tiles is more than the maximum, the extension stops and changes nothing.
-
-Version 0.1.2</label>
+            <label>FlatternPattern replaces a pattern fill or a pattern stroke with real geometry. Put the pointer on an option to see what it does.</label>
+            <label>The extension skips text, clones, hatch fills and mesh gradients, and shows a message. Merged outlines make clipped copies when the tile has more than shapes.</label>
+            <label>The full help and the known limitations are in the README:</label>
+            <label appearance="url">https://github.com/weiss-d/FlatternPattern#readme</label>
+            <label>Version 0.1.2</label>
         </page>
     </param>
     <effect needs-live-preview="false">
