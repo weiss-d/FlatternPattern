@@ -52,6 +52,18 @@ from fp_tiling import encloses_area, overlap_of, tile_transform
 # Content with one of these properties cannot become one filled path. A
 # vector-effect makes the stroke width depend on the screen, not on the tile.
 NOT_MERGEABLE = ("filter", "mask", "clip-path", "vector-effect", *MARKERS)
+# The last sentence of each message about content that merged mode cannot use.
+USE_CLIPPED = "Use the output mode Clipped copies for patterns like this."
+# The names of the UNBOUNDED elements in the messages to the user.
+KINDS = {
+    "text": "text",
+    "flowRoot": "flowed text",
+    "image": "an image",
+    "use": "a clone",
+    "foreignObject": "a foreignObject element",
+    "switch": "a switch element",
+    "svg": "a nested SVG document",
+}
 
 
 class MergeError(Exception):
@@ -231,7 +243,10 @@ def paints(elem, top) -> dict:
         if shown_opacity(elem, top, [prop]) <= 0:
             continue
         if value.startswith("url("):
-            raise MergeError(f"The tile content has a {prop} with a paint server.")
+            raise MergeError(
+                f"Merged outlines use only flat colors, but the {prop} of a shape "
+                f"in the pattern is a gradient or a pattern. {USE_CLIPPED}"
+            )
         found[prop] = str(elem.style.get("color", "black")) if value == "currentColor" else value
     return found
 
@@ -267,10 +282,14 @@ def content_of(part: Part, reset: bool, viewport: tuple[float, float]) -> Conten
     shapes, colors, opacity = [], [], 1.0
     for elem in rendered(template):
         if elem.TAG in UNBOUNDED:
-            raise MergeError(f"The tile content has a <{elem.TAG}> element.")
+            raise MergeError(
+                f"Merged outlines use only shapes, but the pattern has {KINDS[elem.TAG]}. "
+                f"{USE_CLIPPED}"
+            )
         if any(elem.style.get(p, "none") != "none" for p in NOT_MERGEABLE):
             raise MergeError(
-                "The tile content has a filter, a mask, a clip, markers or a vector-effect."
+                "Merged outlines use only plain shapes, but the pattern has a filter, "
+                f"a mask, a clip, markers or a vector-effect. {USE_CLIPPED}"
             )
         if not isinstance(elem, SHAPES) or hidden(elem, template):
             continue

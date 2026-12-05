@@ -10,6 +10,9 @@ The version numbers follow [Semantic Versioning](https://semver.org/).
 
 - The dialog is smaller. The Help tab gives a short summary and a link to the README.
 - Each option shows a tooltip that tells what it does.
+- Merged outlines: when the pattern has an image, text, a gradient or an effect,
+  the message tells what merged outlines need and what the pattern has. It also
+  tells you to use clipped copies for such patterns.
 
 ## [0.1.2] - 2026-12-05
 

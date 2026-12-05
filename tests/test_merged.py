@@ -131,8 +131,8 @@ def test_stencil_merged_is_one_path(tmp_path):
 @pytest.mark.inkscape
 def test_merged_notes():
     assert (
-        "Made clipped copies for the fill of #blurred: The tile content has a filter"
-        in (merged(os.path.join(FLATTEN, "css_hidden.svg"))[1])
+        "Made clipped copies for the fill of #blurred: Merged outlines use only plain shapes, "
+        "but the pattern has a filter" in (merged(os.path.join(FLATTEN, "css_hidden.svg"))[1])
     )
     assert (
         "#target has more than one color. The merged path uses the first color, #06c."
@@ -288,9 +288,13 @@ DOT = '<circle cx="5" cy="5" r="3" fill="#06c"/>'
         (
             '<linearGradient id="g"><stop offset="0" stop-color="#f00"/></linearGradient>'
             '<rect width="5" height="5" fill="url(#g)"/>',
-            "The tile content has a fill with a paint server.",
+            "Merged outlines use only flat colors, but the fill of a shape in the pattern "
+            "is a gradient or a pattern.",
         ),
-        ('<image width="5" height="5" href="dot.png"/>', "The tile content has a <image> element."),
+        (
+            '<image width="5" height="5" href="dot.png"/>',
+            "Merged outlines use only shapes, but the pattern has an image.",
+        ),
     ],
 )
 def test_merged_falls_back_for_content_with_more_than_shapes(tmp_path, capsys, content, reason):
@@ -302,7 +306,12 @@ def test_merged_falls_back_for_content_with_more_than_shapes(tmp_path, capsys, c
     )
     doc = load(flatten(path, MERGED))
     assert len(doc.getElementById("r-fill")) == 25
-    assert f"Made clipped copies for the fill of #r: {reason}" in capsys.readouterr().err
+    message = f"Made clipped copies for the fill of #r: {reason} {fp_merged.USE_CLIPPED}"
+    assert message in capsys.readouterr().err
+
+
+def test_each_unbounded_element_has_a_name_for_the_message():
+    assert fp_merged.KINDS.keys() == fp_merged.UNBOUNDED
 
 
 @pytest.mark.parametrize(
