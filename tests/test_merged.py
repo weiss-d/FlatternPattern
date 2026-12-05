@@ -4,11 +4,13 @@ import contextlib
 import functools
 import io
 import os
+import re
 import shutil
+import subprocess
 
 import inkex
 import pytest
-from conftest import load
+from conftest import INKSCAPE, load
 from inkex.command import CommandNotFound
 from test_flatten import (
     FIXTURES,
@@ -68,6 +70,27 @@ SOURCES = [os.path.join(FLATTEN, n) for n in FIXTURES] + [
 needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="no rsvg-convert")
 
 
+def inkscape_version() -> tuple[int, ...]:
+    """Return the version of Inkscape, for example (1, 4), or () without it."""
+    if shutil.which(INKSCAPE) is None:
+        return ()
+    out = subprocess.run([INKSCAPE, "--version"], capture_output=True, text=True).stdout
+    match = re.search(r"Inkscape (\d+)\.(\d+)", out)
+    return (int(match[1]), int(match[2])) if match else ()
+
+
+# Inkscape 1.5-dev draws the edges of a scaled image soft: the edge pixels mix with
+# the background. Each tile copy of the image starts at a tile edge, so the render
+# of the output shows a light line at each seam. Inkscape 1.4 and rsvg-convert draw
+# the edges sharp, and the pattern fill in the input shows no lines.
+# At scale 1, the render test of clipped mode stays just below the limit.
+image_edge = pytest.mark.xfail(
+    inkscape_version() >= (1, 5),
+    reason="Inkscape 1.5 draws the edges of a scaled image soft",
+    strict=True,
+)
+
+
 def sources(differs, extra=None):
     """Return SOURCES with each file in differs marked as an expected failure.
     extra maps a file name to one more mark."""
@@ -101,7 +124,7 @@ def compare_merged(path, tmp_path, render):
 
 
 @pytest.mark.inkscape
-@pytest.mark.parametrize("path", sources(MERGED_INKSCAPE_DIFFERS))
+@pytest.mark.parametrize("path", sources(MERGED_INKSCAPE_DIFFERS, {"bitmap.svg": image_edge}))
 def test_inkscape_renders_merged_like_input(path, tmp_path):
     compare_merged(path, tmp_path, render_inkscape)
 
