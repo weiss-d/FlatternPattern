@@ -4,6 +4,18 @@ This file records the changes in each release of FlatternPattern.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-05
+
+### Fixed
+
+- A `patternTransform` with a wrong number of arguments, for example `scale()`,
+  no longer stops the extension. The extension ignores the value, as the SVG
+  standard requires.
+- A `transform` with a wrong number of arguments on an element in the pattern
+  no longer stops the extension. The copies in the tiles do not get the value.
+- Merged outlines: when Inkscape gives empty output or output that is not XML,
+  the extension makes clipped copies. Before, it stopped with an error.
+
 ## [0.1.1] - 2026-10-22
 
 ### Fixed
@@ -28,5 +40,6 @@ First release.
   between the tiles.
 - Removal of the pattern definitions that nothing uses after the change.
 
+[0.1.2]: https://github.com/weiss-d/FlatternPattern/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/weiss-d/FlatternPattern/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/weiss-d/FlatternPattern/releases/tag/v0.1.0
