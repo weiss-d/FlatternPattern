@@ -14,6 +14,7 @@ of Inkscape takes about 1.5 s. One path with all copies makes step 2 about 12
 times faster than one path for each tile (see docs/spike-merged-mode.md).
 """
 
+import io
 import math
 import os
 from tempfile import TemporaryDirectory
@@ -128,9 +129,13 @@ def run(groups: list, actions: list[str], frame: dict):
         except (CommandNotFound, ProgramRunError, OSError) as err:
             raise MergeError(f"Inkscape did not run: {err}") from err
     try:
-        return inkex.load_svg(out).getroot()
+        # Not the bytes themselves: inkex reads bytes that are not XML as a file name.
+        root = inkex.load_svg(io.BytesIO(out)).getroot()
     except (etree.XMLSyntaxError, ValueError) as err:
         raise MergeError(f"Inkscape gave a document that is not valid: {err}") from err
+    if root is None:  # inkex repairs text that is not XML to a document with no root
+        raise MergeError("Inkscape gave a document that is not valid.")
+    return root
 
 
 def frame_of(svg) -> dict:

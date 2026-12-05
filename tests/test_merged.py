@@ -345,13 +345,19 @@ def test_merged_path_resists_stylesheet(tmp_path):
     assert merged_path.style.get("opacity") == "1"
 
 
-def test_merged_with_bad_output_makes_clipped_copies(monkeypatch, capsys):
-    monkeypatch.setattr(fp_merged, "inkscape_command", lambda svg, **kwargs: b"<svg")
+@pytest.mark.parametrize(
+    "output",
+    [
+        b"<svg",  # inkex repairs it: the result container is not there
+        b"",  # inkex reads bytes that are not XML as a file name
+        b"not xml",
+    ],
+)
+def test_merged_with_bad_output_makes_clipped_copies(output, monkeypatch, capsys):
+    monkeypatch.setattr(fp_merged, "inkscape_command", lambda svg, **kwargs: output)
     doc = load(flatten("lines.svg", MERGED))
     assert len(doc.getElementById("target-fill")) == 15
-    assert "Made clipped copies for the fill of #target: Inkscape did not" in (
-        capsys.readouterr().err
-    )
+    assert "Made clipped copies for the fill of #target: Inkscape " in capsys.readouterr().err
 
 
 def test_one_note_for_one_error(tmp_path, monkeypatch, capsys):
