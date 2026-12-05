@@ -37,7 +37,7 @@ The extension skips these objects and shows a message:
 
 If the number of tiles is more than the maximum, the extension stops and changes nothing.
 
-Version 0.1.1</label>
+Version 0.1.2</label>
         </page>
     </param>
     <effect needs-live-preview="false">
