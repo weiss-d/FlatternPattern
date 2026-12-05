@@ -124,6 +124,28 @@ def test_overflowing_content_gets_tile_clip():
     assert doc.getElementById("target-tile") is not None
 
 
+@pytest.mark.parametrize(
+    ("name", "image", "fill", "stroke"),
+    [
+        ("bitmap.svg", "texture", "target", "ring"),
+        ("cloth_stock.svg", "image11", "rect1", "ellipse1"),
+    ],
+)
+def test_image_copies_keep_the_data_and_get_the_tile_clip(name, image, fill, stroke):
+    source = inkex.load_svg(os.path.join(FLATTEN, name)).getroot()
+    # The data of the stock pattern has spaces, which the copies must keep.
+    data = source.getElementById(image).get("xlink:href")
+    doc = load(flatten(name))
+    for group, clip in (
+        (f"{fill}-fill", f"{fill}-tile"),
+        (f"{stroke}-stroke", f"{stroke}-stroke-tile"),
+    ):
+        cells = list(doc.getElementById(group))
+        assert {c.TAG for c in cells} == {"image"}
+        assert {c.get("xlink:href") for c in cells} == {data}
+        assert {c.style.get("clip-path") for c in cells} == {f"url(#{clip})"}
+
+
 def test_transforms_keep_full_precision():
     source = inkex.load_svg(os.path.join(FLATTEN, "rotated.svg")).getroot()
     target = source.getElementById("target")
