@@ -1,5 +1,7 @@
 import io
 import os
+import runpy
+import sys
 
 import inkex
 import pytest
@@ -142,3 +144,11 @@ def test_run_flattens_and_reports_skips(capsys):
     doc = load(out.getvalue())
     assert doc.getElementById("plain-flat") is not None
     assert doc.getElementById("plain").style.get("fill") == "none"
+
+
+def test_script_runs_as_inkscape_starts_it(monkeypatch, capsysbinary):
+    # Inkscape starts the extension as a script and reads the output from stdout.
+    monkeypatch.setattr(sys, "argv", ["flatternpattern.py", "--id=plain", SELECTION_SVG])
+    runpy.run_path(fp.__file__, run_name="__main__")
+    doc = load(capsysbinary.readouterr().out)
+    assert doc.getElementById("plain-flat") is not None
