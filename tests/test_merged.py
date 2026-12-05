@@ -282,16 +282,60 @@ def document(path, content: str, body: str, style: str = "") -> str:
 DOT = '<circle cx="5" cy="5" r="3" fill="#06c"/>'
 
 
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (
+            '<linearGradient id="g"><stop offset="0" stop-color="#f00"/></linearGradient>'
+            '<rect width="5" height="5" fill="url(#g)"/>',
+            "The tile content has a fill with a paint server.",
+        ),
+        ('<image width="5" height="5" href="dot.png"/>', "The tile content has a <image> element."),
+    ],
+)
+def test_merged_falls_back_for_content_with_more_than_shapes(tmp_path, capsys, content, reason):
+    # The check comes before the Inkscape run.
+    path = document(
+        tmp_path / "d.svg",
+        content,
+        '<rect id="r" class="target" width="50" height="50" fill="url(#p)"/>',
+    )
+    doc = load(flatten(path, MERGED))
+    assert len(doc.getElementById("r-fill")) == 25
+    assert f"Made clipped copies for the fill of #r: {reason}" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        ('<g id="out"/>', None),  # the result paints nothing
+        ('<g id="out"><rect width="1" height="1"/></g>', "did not give a path"),
+        ('<g id="out"><path d="M 0 0"/></g><path id="cut"/>', "did not complete"),
+        ('<g id="other"/>', "did not give a result"),
+    ],
+)
+def test_result_path_checks_the_inkscape_result(result, expected):
+    root = load(f'<svg xmlns="http://www.w3.org/2000/svg">{result}</svg>'.encode())
+    if expected is None:
+        assert fp_merged.result_path(root, "out", "cut") is None
+    else:
+        with pytest.raises(fp_merged.MergeError, match=expected):
+            fp_merged.result_path(root, "out", "cut")
+
+
 @pytest.mark.inkscape
 def test_merged_ignores_content_that_does_not_render(tmp_path):
-    hidden = '<defs><rect id="big" width="10" height="10"/></defs>'
+    hidden = (
+        '<defs><rect id="big" width="10" height="10"/></defs>'
+        '<rect width="10" height="10" visibility="hidden"/>'
+    )
     path = document(
         tmp_path / "d.svg",
         hidden + DOT,
         '<rect id="r" class="target" width="50" height="50" fill="url(#p)"/>',
     )
     box = inkex.Path(load(flatten(path, MERGED)).getElementById("r-fill")[0].get("d"))
-    # Only the 25 dots, one subpath each. The rect in <defs> would fill the whole target.
+    # Only the 25 dots, one subpath each. Each rect would fill the whole target.
     assert len(box.to_superpath()) == 25
 
 
